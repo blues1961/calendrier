@@ -18,6 +18,36 @@ function fromLocalInputValue(v){
   return d.toISOString()
 }
 
+function DateTimeInput({ id, label, value, onChange }) {
+  const [date = '', time = ''] = value.split('T')
+  return (
+    <div className="editor-field">
+      <label htmlFor={`${id}-date`}>{label}</label>
+      <input
+        id={`${id}-date`}
+        aria-label={`Date de ${label.toLowerCase()}`}
+        type="date"
+        value={date}
+        onChange={e => onChange(`${e.target.value}T${time}`)}
+        required
+      />
+      <label htmlFor={`${id}-time`}>Heure de {label.toLowerCase()} (HH:MM)</label>
+      <input
+        id={`${id}-time`}
+        type="text"
+        inputMode="numeric"
+        placeholder="HH:MM"
+        pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+        maxLength={5}
+        title="Heure sur 24 heures au format HH:MM, de 00:00 à 23:59"
+        value={time}
+        onChange={e => onChange(`${date}T${e.target.value}`)}
+        required
+      />
+    </div>
+  )
+}
+
 export default function EventEditor({
   event,
   calendars = [],
@@ -352,15 +382,9 @@ export default function EventEditor({
         )}
       </label>
 
-      <label htmlFor="ev-start" className="editor-field">
-        <span>Début</span>
-        <input id="ev-start" type="datetime-local" value={form.start} onChange={e=>upd('start', e.target.value)} required />
-      </label>
+      <DateTimeInput id="ev-start" label="Début" value={form.start} onChange={value => upd('start', value)} />
 
-      <label htmlFor="ev-end" className="editor-field">
-        <span>Fin</span>
-        <input id="ev-end" type="datetime-local" value={form.end} onChange={e=>upd('end', e.target.value)} required />
-      </label>
+      <DateTimeInput id="ev-end" label="Fin" value={form.end} onChange={value => upd('end', value)} />
 
       <label htmlFor="ev-all" className="editor-checkbox">
         <input id="ev-all" type="checkbox" checked={!!form.all_day} onChange={e=>upd('all_day', e.target.checked)} />
