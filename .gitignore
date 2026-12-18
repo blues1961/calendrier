@@ -8,7 +8,6 @@ __pycache__/
 *.pyc
 *.log
 *.bak
-backup/*
-!backup/.gitkeep
+/backup
 
 .docforge/

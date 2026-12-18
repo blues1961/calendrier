@@ -279,3 +279,34 @@ Pour vérifier que le projet respecte les invariants :
 ```bash
 make check
 ```
+
+## Sauvegardes PostgreSQL
+
+- `make backup` crée une archive SQL gzip `backup/${APP_SLUG}_db-YYYYMMDD_HHMMSS.sql.gz`.
+- `make pull-prod-db` (développement seulement) récupère la dernière archive conforme et lisible dans `linode:/opt/apps/$APP_SLUG/backup/` via SSH. Il ne lance ni sauvegarde sur Linode ni restauration. Il vérifie gzip, le format et l’empreinte SHA-256; aucune copie différente n’est écrasée.
+- `make restore` (développement seulement) demande confirmation. Il sélectionne l’archive récupérée, même si une copie locale plus récente existe; à défaut, il prend la sauvegarde locale valide la plus récente. Un nouveau `make backup` lève cette sélection. `make restore FILE=chemin` sélectionne explicitement un dump de confiance, mode 600. Le remplacement du schéma et l’import s’exécutent dans une transaction PostgreSQL unique. Cette commande n’est pas un outil de restauration de production.
+
+En développement, `backup` est un lien local ignoré par Git vers
+`$HOME/.local/state/postgres-backup/$APP_SLUG` (répertoires `postgres-backup` et
+application de mode 700, fichiers de mode 600). Vérifier au préalable que ce
+stockage est hors de Syncthing, Git et des sauvegardes documentaires, que Restic
+ne suit pas le lien, et que l’application de développement ne peut envoyer
+ni notifications, ni courriels, ni requêtes vers des services réels. Ne pas
+remplacer un ancien dossier `backup/` sans un inventaire et une
+préservation vérifiée. Pour un projet neuf dont le chemin `backup` est absent :
+
+```sh
+# Remplacer APP_SLUG par l’identifiant canonique du projet.
+install -d -m 700 "$HOME/.local/state/postgres-backup" "$HOME/.local/state/postgres-backup/APP_SLUG"
+ln -s "$HOME/.local/state/postgres-backup/APP_SLUG" backup
+```
+
+Avant un essai sur des données réelles, vérifier `make check` et `make ps`, puis
+créer et valider une sauvegarde de la base de développement. Une archive dont
+l’enveloppe est valide n’est pas une preuve de restaurabilité : seule une
+restauration testée l’établit. Le script n’affiche ni SQL ni données métier.
+Les archives historiques non conformes ne sont ni supprimées ni
+sélectionnées automatiquement. Pour un `make backup` exécuté en production,
+`backup/` doit appartenir à l’utilisateur et être de mode 700.
+
+Tests de la procédure, avec SSH et Docker simulés : `python3 -B tests/test_postgres_backup_commands.py`.

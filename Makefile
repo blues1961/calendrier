@@ -2,7 +2,7 @@
 
 SCRIPTS_DIR := ./scripts
 
-.PHONY: help init dev prod up down restart rebuild logs ps check migrate update backup restore
+.PHONY: help init dev prod up down restart rebuild logs ps check migrate update backup pull-prod-db restore
 
 help:
 	@printf '%s\n' \
@@ -23,11 +23,12 @@ help:
 		'  migrate   Applique les migrations Django dans l’environnement actif' \
 		'  update    Met à jour l’application dans l’environnement actif' \
 		'  backup    Crée un backup PostgreSQL dans ./backup' \
+		'  pull-prod-db  Récupère la dernière sauvegarde valide de Linode (dev uniquement)' \
 		'  restore   Restaure un backup PostgreSQL' \
 		'' \
 		'Options pour restore :' \
 		'  make restore' \
-		'            Restaure automatiquement le backup le plus récent trouvé dans ./backup' \
+		'            Restaure le fichier récupéré, sinon la dernière sauvegarde locale valide' \
 		'  make restore FILE=./backup/__APP_SLUG___db-YYYYMMDD_HHMMSS.sql.gz' \
 		'            Restaure le fichier de backup spécifié'
 
@@ -70,9 +71,13 @@ update:
 backup:
 	$(SCRIPTS_DIR)/backup-db.sh
 
+pull-prod-db:
+	$(SCRIPTS_DIR)/backup-db.sh --pull-prod-db
+
+restore: export PG_BACKUP_RESTORE_FILE := $(value FILE)
 restore:
-	@if [ -n "$(FILE)" ]; then \
-		$(SCRIPTS_DIR)/restore-db.sh "$(FILE)"; \
+	@if [ -n "$$PG_BACKUP_RESTORE_FILE" ]; then \
+		$(SCRIPTS_DIR)/restore-db.sh "$$PG_BACKUP_RESTORE_FILE"; \
 	else \
 		$(SCRIPTS_DIR)/restore-db.sh; \
 	fi
